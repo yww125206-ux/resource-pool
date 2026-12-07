@@ -410,6 +410,24 @@ def main():
         parse_list_lines(lines, d, category, entries)
         parse_cards(lines, d, category, entries)
         per_file[d] = stats["parsed"] - before
+    # Curated, schema-compatible additions live beside this script.
+    batch_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "batches")
+    seen_urls = {entry["url"] for entry in entries}
+    if os.path.isdir(batch_dir):
+        for filename in sorted(os.listdir(batch_dir)):
+            if not filename.endswith(".json"):
+                continue
+            with open(os.path.join(batch_dir, filename), encoding="utf-8") as fh:
+                batch = json.load(fh)
+            added = 0
+            for entry in batch:
+                if entry["url"] in seen_urls:
+                    continue
+                entries.append(entry)
+                seen_urls.add(entry["url"])
+                added += 1
+            per_file[filename[:-5]] = added
+            stats["parsed"] += added
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "entries.json"), "w", encoding="utf-8") as fh:
         json.dump(entries, fh, ensure_ascii=False, indent=1)
